@@ -1,0 +1,90 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider      = "prisma-client-js"
+  binaryTargets = ["native", "linux-musl-arm64-openssl-3.0.x"]
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String     @id @default(cuid())
+  email     String     @unique
+  password  String?
+  fullName  String
+  googleId  String?    @unique
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+  lastLogin DateTime?
+  role      Role     @default(USER)
+
+  // Relations
+  resetTokens PasswordResetToken[]
+  habits      Habit[]
+
+  @@map("users")
+  @@index([email])
+}
+
+enum Role {
+  USER
+  ADMIN
+}
+
+model Habit {
+  id            Int       @id @default(autoincrement())
+  userId        String
+  title         String
+  category      String
+  frequency     Int       
+  startDate     DateTime
+  targetDate    DateTime?
+  streak        Int       @default(0)
+  bestStreak    Int       @default(0)
+  milestone     Int?      // last milestone achieved
+  completions   HabitCompletion[]
+  reminders     Reminder[]
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  user          User      @relation(fields: [userId], references: [id])
+}
+
+model HabitCompletion {
+  id        Int      @id @default(autoincrement())
+  habitId   Int
+  date      DateTime
+  journal   String?
+  createdAt DateTime @default(now())
+  habit     Habit    @relation(fields: [habitId], references: [id])
+
+  @@unique([habitId, date])
+}
+
+model Reminder {
+  id       Int      @id @default(autoincrement())
+  habitId  Int
+  time     String   
+  habit    Habit    @relation(fields: [habitId], references: [id])
+
+  @@unique([habitId, time])
+}
+
+model PasswordResetToken {
+  id        String   @id @default(cuid())
+  userId    String
+  token     String   @unique
+  expiresAt DateTime
+  used      Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  // Relations
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("passwords")
+  @@index([userId])
+  @@index([token])
+}
