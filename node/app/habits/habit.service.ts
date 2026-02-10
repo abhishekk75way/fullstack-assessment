@@ -61,7 +61,9 @@ export const checkInHabit = async (
       streak = 1;
       lastDate = d;
     } else {
-      const diffDays = Math.round((d.getTime() - lastDate.getTime()) / (1000 * 60 * 60 * 24));
+      const diffDays = Math.round(
+        (d.getTime() - lastDate.getTime()) / (1000 * 60 * 60 * 24),
+      );
       if (diffDays === frequency) streak += 1;
       else if (diffDays > frequency) streak = 1;
       lastDate = d;
@@ -72,18 +74,27 @@ export const checkInHabit = async (
   // Milestones and goal alert
   const milestones = [7, 14, 21, 30, 50, 100];
   let milestoneReached = milestones.find(
-    (m) => m <= streak && (!habit.milestone || m > habit.milestone)
+    (m) => m <= streak && (!habit.milestone || m > habit.milestone),
   );
 
   let goalReached = false;
   if (habit.targetDate) {
     const target = new Date(habit.targetDate);
-    const totalDays = Math.ceil((target.getTime() - new Date(habit.startDate).getTime()) / (1000 * 60 * 60 * 24));
+    const totalDays = Math.ceil(
+      (target.getTime() - new Date(habit.startDate).getTime()) /
+        (1000 * 60 * 60 * 24),
+    );
     if (streak >= totalDays) goalReached = true;
   }
 
   const remainingDays = habit.targetDate
-    ? Math.max(0, Math.ceil((new Date(habit.targetDate).getTime() - checkInDate.getTime()) / (1000 * 60 * 60 * 24)))
+    ? Math.max(
+        0,
+        Math.ceil(
+          (new Date(habit.targetDate).getTime() - checkInDate.getTime()) /
+            (1000 * 60 * 60 * 24),
+        ),
+      )
     : null;
 
   await prisma.habit.update({
@@ -102,7 +113,7 @@ export const checkInHabit = async (
       await sendEmail(
         user.email,
         `🎉 Milestone Achieved: ${milestoneReached}-Day Streak!`,
-        `Congratulations ${user.fullName}! You've reached a ${milestoneReached}-day streak for "${habit.title}"! Keep up the amazing work!`
+        `Congratulations ${user.fullName}! You've reached a ${milestoneReached}-day streak for "${habit.title}"! Keep up the amazing work!`,
       );
     }
   }
@@ -175,7 +186,7 @@ export const getHabit = async (habitId: number) => {
   );
 
   const scheduledDates: string[] = [];
-  
+
   // 1. Backward lookup: Find last 10 scheduled days (including today if applicable)
   let cursor = new Date(today);
   cursor.setUTCHours(0, 0, 0, 0);
@@ -195,7 +206,10 @@ export const getHabit = async (habitId: number) => {
 
   // Ensure today is included if it's a habit day and wasn't caught (e.g. if loop started differently)
   const todayStr = today.toISOString().split("T")[0];
-  if (isHabitDay(habit.startDate.toISOString(), habit.frequency, today) && !scheduledDates.includes(todayStr)) {
+  if (
+    isHabitDay(habit.startDate.toISOString(), habit.frequency, today) &&
+    !scheduledDates.includes(todayStr)
+  ) {
     scheduledDates.push(todayStr);
   }
 
@@ -203,16 +217,18 @@ export const getHabit = async (habitId: number) => {
   let futureCursor = new Date(today);
   futureCursor.setUTCHours(0, 0, 0, 0);
   futureCursor.setUTCDate(futureCursor.getUTCDate() + 1);
-  
+
   let futureCount = 0;
   let futureSafety = 0;
   const targetDate = habit.targetDate ? new Date(habit.targetDate) : null;
-  if (targetDate) targetDate.setUTCHours(0,0,0,0);
+  if (targetDate) targetDate.setUTCHours(0, 0, 0, 0);
 
   while (futureCount < 5 && futureSafety < 100) {
     if (targetDate && futureCursor > targetDate) break;
 
-    if (isHabitDay(habit.startDate.toISOString(), habit.frequency, futureCursor)) {
+    if (
+      isHabitDay(habit.startDate.toISOString(), habit.frequency, futureCursor)
+    ) {
       scheduledDates.push(futureCursor.toISOString().split("T")[0]);
       futureCount++;
     }
@@ -227,7 +243,7 @@ export const getHabit = async (habitId: number) => {
   if (habit.targetDate) {
     const target = new Date(habit.targetDate);
     target.setUTCHours(0, 0, 0, 0);
-    
+
     remainingDays = remainingHabitDays(
       habit.startDate.toISOString(),
       target.toISOString(),

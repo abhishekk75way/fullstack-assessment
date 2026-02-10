@@ -124,7 +124,7 @@ api.interceptors.response.use(
 
     let message = "Something went wrong";
     if (error.response.data && typeof error.response.data === "object" && "message" in error.response.data) {
-      message = (error.response.data as any).message;
+      message = (error.response.data as ErrorResponse).message;
     } else if (typeof error.response.data === "string") {
       message = error.response.data;
     }
